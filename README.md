@@ -88,3 +88,39 @@ using different numbers of worker threads.
 - This suggests that excessive concurrency can introduce database contention and connection-management overhead.
 
 The benchmark uses a dedicated performance account (account ID 3).
+
+## Database Performance Analysis
+
+### Indexing
+
+The BANK_TRANSACTION table uses a PRIMARY KEY index on transaction_id.
+
+This provides:
+- Unique transaction ID enforcement.
+- Efficient transaction lookup by transaction_id.
+- Indexed access for duplicate transaction checks.
+
+The EXPLAIN plan should be used to verify actual index usage for transaction lookup queries.
+
+### Transaction Distribution
+
+| Transaction Type | Status | Count |
+|---|---|---:|
+| DEPOSIT | SUCCESS | 582270 |
+| WITHDRAW | SUCCESS | 6 |
+| TRANSFER | SUCCESS | 3 |
+
+### Account Balance Verification
+
+| Account ID | Account Number | Balance |
+|---:|---|---:|
+| 1 | ACC1001 | 8500.00 |
+| 2 | ACC1002 | 7000.00 |
+| 3 | ACC-PERF-001 | 203000.00 |
+| 4 | ACC-TEST-001 | 10500.00 |
+
+All four accounts had non-negative balances during verification.
+
+### Database Performance Observation
+
+The transaction ID primary key supports indexed lookups and duplicate transaction prevention. The benchmark achieved its highest throughput with 10 worker threads (approximately 628 TPS). Throughput decreased with 20 threads (approximately 474 TPS), indicating that additional concurrency did not improve performance in this test environment.
