@@ -66,3 +66,25 @@ Record actual benchmark results after successful runs.
 
 ## GitHub
 https://github.com/ANSHIKA-git-29/multithreaded-banking-transaction-system
+
+## Performance Benchmark Results
+
+The application was tested with 50,000 simulated deposit transactions
+using different numbers of worker threads.
+
+| Worker Threads | Total Transactions | Successful | Failed | Execution Time (seconds) | TPS |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 50000 | 50000 | 0 | 180.041 | 277.71 |
+| 5 | 50000 | 50000 | 0 | 159.675 | 313.14 |
+| 10 | 50000 | 50000 | 0 | 79.617 | 628.01 |
+| 20 | 50000 | 50000 | 0 | 105.548 | 473.72 |
+
+### Performance Analysis
+
+- All four configurations processed 50,000 transactions successfully.
+- No transaction failures were recorded in these benchmark runs.
+- The 10-thread configuration achieved the highest throughput at approximately 628 TPS.
+- Increasing the worker count to 20 did not improve performance. Throughput decreased to approximately 474 TPS.
+- This suggests that excessive concurrency can introduce database contention and connection-management overhead.
+
+The benchmark uses a dedicated performance account (account ID 3).
