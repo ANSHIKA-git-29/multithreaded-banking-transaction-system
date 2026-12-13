@@ -7,6 +7,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import com.newgen.banking.model.Transaction;
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
 
 public class TransactionDAO {
 
@@ -106,4 +110,45 @@ public void saveFailedTransaction(
         ps.executeUpdate();
     }
 }
+
+// Fetch transaction history for an account
+public List<Transaction> getTransactionsByAccount(
+        Connection connection, long accountId)
+        throws SQLException {
+
+    String sql = "SELECT * FROM BANK_TRANSACTION " +
+            "WHERE from_account = ? OR to_account = ? " +
+            "ORDER BY created_at DESC";
+
+    List<Transaction> transactions = new ArrayList<>();
+
+    try (PreparedStatement ps = connection.prepareStatement(sql)) {
+
+        ps.setLong(1, accountId);
+        ps.setLong(2, accountId);
+
+        try (ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+
+                Timestamp timestamp = rs.getTimestamp("created_at");
+
+                Transaction transaction = new Transaction(
+                        rs.getString("transaction_id"),
+                        rs.getObject("from_account", Long.class),
+                        rs.getObject("to_account", Long.class),
+                        rs.getString("transaction_type"),
+                        rs.getBigDecimal("amount"),
+                        rs.getString("status"),
+                        timestamp != null ? timestamp.toLocalDateTime() : null
+                );
+
+                transactions.add(transaction);
+            }
+        }
+    }
+
+    return transactions;
+}
+
 }

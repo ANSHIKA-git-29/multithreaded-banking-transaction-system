@@ -32,6 +32,15 @@
 </dependency>
 
 
+<!-- Spring Boot Web: REST API development -->
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-web</artifactId>
+    <version>3.5.7</version>
+</dependency>
+
+
+
         <!-- Logging API -->
         <dependency>
             <groupId>org.slf4j</groupId>
@@ -58,6 +67,13 @@
 
     <build>
         <plugins>
+
+<plugin>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-maven-plugin</artifactId>
+    <version>3.5.7</version>
+</plugin>
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>

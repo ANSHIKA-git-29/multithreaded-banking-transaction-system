@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Newgen Banking Dashboard</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <h3 class="brand">NEWGEN<span>BANK</span></h3>
+
+            <p class="menu-label">MAIN MENU</p>
+
+            <a href="#dashboard" class="menu-link active">Dashboard</a>
+            <a href="#transactions" class="menu-link">Transactions</a>
+            <a href="#banking" class="menu-link">Banking Services</a>
+
+            <div class="sidebar-footer">
+                <p>Banking Transaction System</p>
+                <small>Campus Batch 2027</small>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Header -->
+            <header class="topbar">
+                <div>
+                    <h2>Dashboard</h2>
+                    <p>Welcome to Newgen Banking System</p>
+                </div>
+
+                <div class="user-profile">
+                    <div class="user-avatar">A</div>
+                    <div>
+                        <strong>Account Holder</strong>
+                        <small>Customer Dashboard</small>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard -->
+            <section id="dashboard">
+
+                <div class="section-heading">
+                    <h4>Account Overview</h4>
+                    <span>Live account information</span>
+                </div>
+
+                <div class="row g-4">
+
+                    <div class="col-md-6">
+                        <div class="balance-card">
+                            <p>Available Balance</p>
+                            <h1 id="balance">₹ Loading...</h1>
+                            <p>Account Number: <strong id="accountNumber">Loading...</strong></p>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="info-card">
+                            <p>Account Details</p>
+                            <h5 id="accountType">Loading...</h5>
+                            <p>Account ID: <strong id="accountId">1</strong></p>
+                            <p>Customer ID: <strong id="customerId">--</strong></p>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Banking Services -->
+            <section id="banking" class="mt-5">
+
+                <div class="section-heading">
+                    <h4>Banking Services</h4>
+                    <span>Manage your money</span>
+                </div>
+
+                <div class="row g-4">
+
+                    <!-- Deposit -->
+                    <div class="col-lg-4">
+                        <div class="service-card">
+                            <div class="service-icon">↓</div>
+                            <h5>Deposit Money</h5>
+                            <p>Add money to your account.</p>
+
+                            <form id="depositForm">
+                                <label>Account ID</label>
+                                <input type="number" id="depositAccount"
+                                       class="form-control" value="1" required>
+
+                                <label>Amount (₹)</label>
+                                <input type="number" id="depositAmount"
+                                       class="form-control" min="0.01"
+                                       step="0.01" required>
+
+                                <button type="submit" class="btn btn-primary w-100">
+                                    Deposit Now
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Withdraw -->
+                    <div class="col-lg-4">
+                        <div class="service-card">
+                            <div class="service-icon">↑</div>
+                            <h5>Withdraw Money</h5>
+                            <p>Withdraw money from your account.</p>
+
+                            <form id="withdrawForm">
+                                <label>Account ID</label>
+                                <input type="number" id="withdrawAccount"
+                                       class="form-control" value="1" required>
+
+                                <label>Amount (₹)</label>
+                                <input type="number" id="withdrawAmount"
+                                       class="form-control" min="0.01"
+                                       step="0.01" required>
+
+                                <button type="submit" class="btn btn-primary w-100">
+                                    Withdraw Now
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Transfer -->
+                    <div class="col-lg-4">
+                        <div class="service-card">
+                            <div class="service-icon">⇄</div>
+                            <h5>Transfer Money</h5>
+                            <p>Transfer money between accounts.</p>
+
+                            <form id="transferForm">
+                                <label>From Account ID</label>
+                                <input type="number" id="fromAccount"
+                                       class="form-control" value="1" required>
+
+                                <label>To Account ID</label>
+                                <input type="number" id="toAccount"
+                                       class="form-control" value="2" required>
+
+                                <label>Amount (₹)</label>
+                                <input type="number" id="transferAmount"
+                                       class="form-control" min="0.01"
+                                       step="0.01" required>
+
+                                <button type="submit" class="btn btn-primary w-100">
+                                    Transfer Now
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div id="message" class="mt-4" role="alert"></div>
+
+            </section>
+
+            <!-- Transaction History -->
+            <section id="transactions" class="mt-5">
+
+                <div class="section-heading">
+                    <h4>Recent Transactions</h4>
+                    <span>Latest account activity</span>
+                </div>
+
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Transaction ID</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="transactionTable">
+                            <tr>
+                                <td colspan="5" class="text-center">
+                                    Loading transactions...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="js/app.js"></script>
+
+</body>
+</html>
