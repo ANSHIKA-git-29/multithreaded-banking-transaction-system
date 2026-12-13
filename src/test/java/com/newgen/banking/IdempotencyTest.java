@@ -1,8 +1,11 @@
 
 package com.newgen.banking;
+
 import java.util.UUID;
+
 import com.newgen.banking.config.DBConnection;
 import com.newgen.banking.service.BankingService;
+import com.newgen.banking.exception.DuplicateTransactionException;
 
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +22,7 @@ class IdempotencyTest {
     void shouldPreventDuplicateDeposit() throws Exception {
 
         long accountId = 4;
-        String transactionId = "IDEMPOTENCY-TEST-"+UUID.randomUUID();
+        String transactionId = "IDEMPOTENCY-TEST-" + UUID.randomUUID();
 
         // Reset test account balance
         try (Connection connection = DBConnection.getConnection();
@@ -41,7 +44,7 @@ class IdempotencyTest {
 
         // Duplicate deposit must fail
         assertThrows(
-                java.sql.SQLException.class,
+                DuplicateTransactionException.class,
                 () -> service.deposit(
                         accountId,
                         new BigDecimal("500"),

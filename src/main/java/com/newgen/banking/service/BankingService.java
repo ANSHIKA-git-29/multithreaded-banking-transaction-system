@@ -4,6 +4,10 @@ package com.newgen.banking.service;
 import com.newgen.banking.config.DBConnection;
 import com.newgen.banking.dao.AccountDAO;
 import com.newgen.banking.dao.TransactionDAO;
+import com.newgen.banking.exception.AccountNotFoundException;
+import com.newgen.banking.exception.DuplicateTransactionException;
+import com.newgen.banking.exception.InsufficientBalanceException;
+import com.newgen.banking.exception.InvalidTransactionException;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -39,7 +43,9 @@ public class BankingService {
                         accountDAO.deposit(connection, accountId, amount);
 
                 if (!success) {
-                    throw new SQLException("Account not found.");
+                    throw new AccountNotFoundException(
+                            "Account not found: " + accountId
+                    );
                 }
 
                 transactionDAO.saveTransaction(
@@ -58,9 +64,7 @@ public class BankingService {
                 return true;
 
             } catch (SQLException | RuntimeException e) {
-                rollbackAndLogFailure(
-                        connection, transactionId, e
-                );
+                rollbackAndLogFailure(connection, transactionId, e);
                 throw e;
             }
         }
@@ -90,8 +94,17 @@ public class BankingService {
                         accountDAO.withdraw(connection, accountId, amount);
 
                 if (!success) {
-                    throw new SQLException(
-                            "Account not found or insufficient balance."
+
+                    if (accountDAO.getAccountById(
+                            connection, accountId) == null) {
+
+                        throw new AccountNotFoundException(
+                                "Account not found: " + accountId
+                        );
+                    }
+
+                    throw new InsufficientBalanceException(
+                            "Insufficient balance in account: " + accountId
                     );
                 }
 
@@ -111,9 +124,7 @@ public class BankingService {
                 return true;
 
             } catch (SQLException | RuntimeException e) {
-                rollbackAndLogFailure(
-                        connection, transactionId, e
-                );
+                rollbackAndLogFailure(connection, transactionId, e);
                 throw e;
             }
         }
@@ -142,7 +153,7 @@ public class BankingService {
         validateTransactionId(transactionId);
 
         if (fromAccountId == toAccountId) {
-            throw new IllegalArgumentException(
+            throw new InvalidTransactionException(
                     "Source and destination accounts must be different."
             );
         }
@@ -164,7 +175,9 @@ public class BankingService {
                         lockAccount(connection, secondId);
 
                 if (firstBalance == null || secondBalance == null) {
-                    throw new SQLException("Account not found.");
+                    throw new AccountNotFoundException(
+                            "Source or destination account not found."
+                    );
                 }
 
                 BigDecimal sourceBalance =
@@ -172,7 +185,10 @@ public class BankingService {
                                 ? firstBalance : secondBalance;
 
                 if (sourceBalance.compareTo(amount) < 0) {
-                    throw new SQLException("Insufficient balance.");
+                    throw new InsufficientBalanceException(
+                            "Insufficient balance in source account: "
+                                    + fromAccountId
+                    );
                 }
 
                 boolean withdrawn = accountDAO.withdraw(
@@ -180,7 +196,9 @@ public class BankingService {
                 );
 
                 if (!withdrawn) {
-                    throw new SQLException("Withdrawal failed.");
+                    throw new InsufficientBalanceException(
+                            "Withdrawal failed for account: " + fromAccountId
+                    );
                 }
 
                 boolean deposited = accountDAO.deposit(
@@ -188,7 +206,9 @@ public class BankingService {
                 );
 
                 if (!deposited) {
-                    throw new SQLException("Deposit failed.");
+                    throw new AccountNotFoundException(
+                            "Destination account not found: " + toAccountId
+                    );
                 }
 
                 transactionDAO.saveTransaction(
@@ -209,15 +229,13 @@ public class BankingService {
                 return true;
 
             } catch (SQLException | RuntimeException e) {
-                rollbackAndLogFailure(
-                        connection, transactionId, e
-                );
+                rollbackAndLogFailure(connection, transactionId, e);
                 throw e;
             }
         }
     }
 
-    // Roll back the original transaction and record its failure separately
+    // Roll back original transaction and record failure separately
     private void rollbackAndLogFailure(
             Connection connection,
             String transactionId,
@@ -229,8 +247,7 @@ public class BankingService {
             originalException.addSuppressed(rollbackException);
         }
 
-        // Use a separate connection so failure logging
-        // is not affected by the original rollback.
+        // Separate connection for failure logging
         try (Connection failureConnection =
                      DBConnection.getConnection()) {
 
@@ -253,7 +270,7 @@ public class BankingService {
         if (transactionDAO.transactionExists(
                 connection, transactionId)) {
 
-            throw new SQLException(
+            throw new DuplicateTransactionException(
                     "Duplicate transaction ID: " + transactionId
             );
         }
@@ -265,7 +282,7 @@ public class BankingService {
         if (amount == null ||
                 amount.compareTo(BigDecimal.ZERO) <= 0) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidTransactionException(
                     "Transaction amount must be greater than zero."
             );
         }
@@ -276,7 +293,7 @@ public class BankingService {
 
         if (transactionId == null || transactionId.isBlank()) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidTransactionException(
                     "Transaction ID cannot be empty."
             );
         }
