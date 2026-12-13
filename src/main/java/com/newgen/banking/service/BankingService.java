@@ -13,8 +13,15 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.UUID;
+import java.time.Instant;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class BankingService {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(BankingService.class);
 
     private final AccountDAO accountDAO = new AccountDAO();
     private final TransactionDAO transactionDAO = new TransactionDAO();
@@ -29,6 +36,8 @@ public class BankingService {
     // Deposit with idempotency protection
     public boolean deposit(long accountId, BigDecimal amount,
                            String transactionId) throws SQLException {
+
+        long startTime = System.nanoTime();
 
         validateAmount(amount);
         validateTransactionId(transactionId);
@@ -61,10 +70,20 @@ public class BankingService {
                 );
 
                 connection.commit();
+
+                logSuccess(
+                        transactionId, accountId, null,
+                        "DEPOSIT", amount, startTime
+                );
+
                 return true;
 
             } catch (SQLException | RuntimeException e) {
-                rollbackAndLogFailure(connection, transactionId, e);
+                rollbackAndLogFailure(
+                        connection, transactionId,
+                        accountId, null, "DEPOSIT",
+                        amount, startTime, e
+                );
                 throw e;
             }
         }
@@ -80,6 +99,8 @@ public class BankingService {
     // Withdraw with idempotency protection
     public boolean withdraw(long accountId, BigDecimal amount,
                             String transactionId) throws SQLException {
+
+        long startTime = System.nanoTime();
 
         validateAmount(amount);
         validateTransactionId(transactionId);
@@ -121,10 +142,20 @@ public class BankingService {
                 );
 
                 connection.commit();
+
+                logSuccess(
+                        transactionId, accountId, null,
+                        "WITHDRAW", amount, startTime
+                );
+
                 return true;
 
             } catch (SQLException | RuntimeException e) {
-                rollbackAndLogFailure(connection, transactionId, e);
+                rollbackAndLogFailure(
+                        connection, transactionId,
+                        accountId, null, "WITHDRAW",
+                        amount, startTime, e
+                );
                 throw e;
             }
         }
@@ -148,6 +179,8 @@ public class BankingService {
                             long toAccountId,
                             BigDecimal amount,
                             String transactionId) throws SQLException {
+
+        long startTime = System.nanoTime();
 
         validateAmount(amount);
         validateTransactionId(transactionId);
@@ -226,19 +259,60 @@ public class BankingService {
                 );
 
                 connection.commit();
+
+                logSuccess(
+                        transactionId, fromAccountId, toAccountId,
+                        "TRANSFER", amount, startTime
+                );
+
                 return true;
 
             } catch (SQLException | RuntimeException e) {
-                rollbackAndLogFailure(connection, transactionId, e);
+                rollbackAndLogFailure(
+                        connection, transactionId,
+                        fromAccountId, toAccountId, "TRANSFER",
+                        amount, startTime, e
+                );
                 throw e;
             }
         }
+    }
+
+    // Log successful transaction
+    private void logSuccess(
+            String transactionId,
+            Long accountId,
+            Long toAccountId,
+            String operation,
+            BigDecimal amount,
+            long startTime) {
+
+        long durationMs =
+                (System.nanoTime() - startTime) / 1_000_000;
+
+        logger.info(
+                "timestamp={} transactionId={} accountId={} toAccountId={} operation={} result={} thread={} amount={} durationMs={}",
+                Instant.now(),
+                transactionId,
+                accountId,
+                toAccountId,
+                operation,
+                "SUCCESS",
+                Thread.currentThread().getName(),
+                amount,
+                durationMs
+        );
     }
 
     // Roll back original transaction and record failure separately
     private void rollbackAndLogFailure(
             Connection connection,
             String transactionId,
+            Long accountId,
+            Long toAccountId,
+            String operation,
+            BigDecimal amount,
+            long startTime,
             Exception originalException) {
 
         try {
@@ -246,6 +320,25 @@ public class BankingService {
         } catch (SQLException rollbackException) {
             originalException.addSuppressed(rollbackException);
         }
+
+        long durationMs =
+                (System.nanoTime() - startTime) / 1_000_000;
+
+        logger.error(
+                "timestamp={} transactionId={} accountId={} toAccountId={} operation={} result={} thread={} amount={} durationMs={} errorCategory={} errorMessage={}",
+                Instant.now(),
+                transactionId,
+                accountId,
+                toAccountId,
+                operation,
+                "FAILED",
+                Thread.currentThread().getName(),
+                amount,
+                durationMs,
+                originalException.getClass().getSimpleName(),
+                originalException.getMessage(),
+                originalException
+        );
 
         // Separate connection for failure logging
         try (Connection failureConnection =
@@ -259,6 +352,12 @@ public class BankingService {
 
         } catch (SQLException loggingException) {
             originalException.addSuppressed(loggingException);
+
+            logger.error(
+                    "Failed to save transaction failure record. transactionId={}",
+                    transactionId,
+                    loggingException
+            );
         }
     }
 
