@@ -2,8 +2,8 @@
 package com.newgen.banking.simulator;
 
 import java.math.BigDecimal;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 public class PerformanceSimulator {
@@ -12,23 +12,39 @@ public class PerformanceSimulator {
                                int totalTransactions)
             throws InterruptedException {
 
-        TransactionWorker.resetCounters();
-
-        ExecutorService executor =
-                Executors.newFixedThreadPool(numberOfThreads);
-
-        long startTime = System.currentTimeMillis();
-
-        for (int i = 0; i < totalTransactions; i++) {
-            executor.submit(
-                new TransactionWorker(
-                    3,
-                    new BigDecimal("1.00")
-                )
+        if (numberOfThreads <= 0 || totalTransactions <= 0) {
+            throw new IllegalArgumentException(
+                "Threads and transactions must be greater than zero."
             );
         }
 
-        executor.shutdown();
+        TransactionWorker.resetCounters();
+
+        int queueCapacity = Math.max(100, numberOfThreads * 10);
+
+        ThreadPoolExecutor executor = new ThreadPoolExecutor(
+                numberOfThreads,
+                numberOfThreads,
+                0L,
+                TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<>(queueCapacity),
+                new ThreadPoolExecutor.CallerRunsPolicy()
+        );
+
+        long startTime = System.currentTimeMillis();
+
+        try {
+            for (int i = 0; i < totalTransactions; i++) {
+                executor.submit(
+                    new TransactionWorker(
+                        3,
+                        new BigDecimal("1.00")
+                    )
+                );
+            }
+        } finally {
+            executor.shutdown();
+        }
 
         boolean completed = executor.awaitTermination(
                 30, TimeUnit.MINUTES
@@ -54,6 +70,7 @@ public class PerformanceSimulator {
 
         System.out.println("\n--- PERFORMANCE RESULTS ---");
         System.out.println("Threads: " + numberOfThreads);
+        System.out.println("Queue Capacity: " + queueCapacity);
         System.out.println("Total Transactions: " + totalTransactions);
         System.out.println("Successful: " + successful);
         System.out.println("Failed: " + failed);
