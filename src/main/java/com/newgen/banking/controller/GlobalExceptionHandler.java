@@ -2,6 +2,7 @@
 package com.newgen.banking.controller;
 
 import com.newgen.banking.exception.AccountNotFoundException;
+import com.newgen.banking.exception.AccountInactiveException;
 import com.newgen.banking.exception.DuplicateTransactionException;
 import com.newgen.banking.exception.InsufficientBalanceException;
 import com.newgen.banking.exception.InvalidTransactionException;
@@ -24,6 +25,18 @@ public class GlobalExceptionHandler {
                 .body(Map.of(
                         "status", "FAILED",
                         "error", "ACCOUNT_NOT_FOUND",
+                        "message", ex.getMessage()
+                ));
+    }
+
+    @ExceptionHandler(AccountInactiveException.class)
+    public ResponseEntity<Map<String, String>> handleAccountInactive(
+            AccountInactiveException ex) {
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of(
+                        "status", "FAILED",
+                        "error", "ACCOUNT_INACTIVE",
                         "message", ex.getMessage()
                 ));
     }

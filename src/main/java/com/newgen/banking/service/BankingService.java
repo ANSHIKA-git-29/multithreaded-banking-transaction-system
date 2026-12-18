@@ -5,6 +5,7 @@ import com.newgen.banking.config.DBConnection;
 import com.newgen.banking.dao.AccountDAO;
 import com.newgen.banking.dao.TransactionDAO;
 import com.newgen.banking.exception.AccountNotFoundException;
+import com.newgen.banking.exception.AccountInactiveException;
 import com.newgen.banking.exception.DuplicateTransactionException;
 import com.newgen.banking.exception.InsufficientBalanceException;
 import com.newgen.banking.exception.InvalidTransactionException;
@@ -48,12 +49,27 @@ public class BankingService {
             try {
                 checkDuplicateTransaction(connection, transactionId);
 
+                // Lock account and check its status
+                LockedAccount account = lockAccount(connection, accountId);
+
+                if (account == null) {
+                    throw new AccountNotFoundException(
+                            "Account not found: " + accountId
+                    );
+                }
+
+                if (!isActive(account)) {
+                    throw new AccountInactiveException(
+                            "Account is inactive: " + accountId
+                    );
+                }
+
                 boolean success =
                         accountDAO.deposit(connection, accountId, amount);
 
                 if (!success) {
-                    throw new AccountNotFoundException(
-                            "Account not found: " + accountId
+                    throw new AccountInactiveException(
+                            "Deposit not allowed for account: " + accountId
                     );
                 }
 
@@ -111,19 +127,25 @@ public class BankingService {
             try {
                 checkDuplicateTransaction(connection, transactionId);
 
+                // Lock account and check its status
+                LockedAccount account = lockAccount(connection, accountId);
+
+                if (account == null) {
+                    throw new AccountNotFoundException(
+                            "Account not found: " + accountId
+                    );
+                }
+
+                if (!isActive(account)) {
+                    throw new AccountInactiveException(
+                            "Account is inactive: " + accountId
+                    );
+                }
+
                 boolean success =
                         accountDAO.withdraw(connection, accountId, amount);
 
                 if (!success) {
-
-                    if (accountDAO.getAccountById(
-                            connection, accountId) == null) {
-
-                        throw new AccountNotFoundException(
-                                "Account not found: " + accountId
-                        );
-                    }
-
                     throw new InsufficientBalanceException(
                             "Insufficient balance in account: " + accountId
                     );
@@ -176,9 +198,9 @@ public class BankingService {
 
     // Transfer with idempotency protection
     public boolean transfer(long fromAccountId,
-                            long toAccountId,
-                            BigDecimal amount,
-                            String transactionId) throws SQLException {
+                             long toAccountId,
+                             BigDecimal amount,
+                             String transactionId) throws SQLException {
 
         long startTime = System.nanoTime();
 
@@ -201,21 +223,35 @@ public class BankingService {
                 long firstId = Math.min(fromAccountId, toAccountId);
                 long secondId = Math.max(fromAccountId, toAccountId);
 
-                BigDecimal firstBalance =
+                LockedAccount firstAccount =
                         lockAccount(connection, firstId);
 
-                BigDecimal secondBalance =
+                LockedAccount secondAccount =
                         lockAccount(connection, secondId);
 
-                if (firstBalance == null || secondBalance == null) {
+                if (firstAccount == null || secondAccount == null) {
                     throw new AccountNotFoundException(
                             "Source or destination account not found."
                     );
                 }
 
+                // Check both account statuses
+                if (!isActive(firstAccount)) {
+                    throw new AccountInactiveException(
+                            "Account is inactive: " + firstId
+                    );
+                }
+
+                if (!isActive(secondAccount)) {
+                    throw new AccountInactiveException(
+                            "Account is inactive: " + secondId
+                    );
+                }
+
                 BigDecimal sourceBalance =
                         fromAccountId == firstId
-                                ? firstBalance : secondBalance;
+                                ? firstAccount.balance()
+                                : secondAccount.balance();
 
                 if (sourceBalance.compareTo(amount) < 0) {
                     throw new InsufficientBalanceException(
@@ -239,8 +275,9 @@ public class BankingService {
                 );
 
                 if (!deposited) {
-                    throw new AccountNotFoundException(
-                            "Destination account not found: " + toAccountId
+                    throw new AccountInactiveException(
+                            "Deposit not allowed for destination account: "
+                                    + toAccountId
                     );
                 }
 
@@ -276,6 +313,43 @@ public class BankingService {
                 throw e;
             }
         }
+    }
+
+    // Account information returned after locking the database row
+    private record LockedAccount(BigDecimal balance, String status) {
+    }
+
+    // Check whether account is active
+    private boolean isActive(LockedAccount account) {
+        return account.status() != null &&
+                account.status().equalsIgnoreCase("ACTIVE");
+    }
+
+    // Lock an account during a transaction
+    private LockedAccount lockAccount(
+            Connection connection, long accountId)
+            throws SQLException {
+
+        String sql = "SELECT balance, status FROM ACCOUNT " +
+                     "WHERE account_id = ? FOR UPDATE";
+
+        try (java.sql.PreparedStatement ps =
+                     connection.prepareStatement(sql)) {
+
+            ps.setLong(1, accountId);
+
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return new LockedAccount(
+                            rs.getBigDecimal("balance"),
+                            rs.getString("status")
+                    );
+                }
+            }
+        }
+
+        return null;
     }
 
     // Log successful transaction
@@ -396,29 +470,5 @@ public class BankingService {
                     "Transaction ID cannot be empty."
             );
         }
-    }
-
-    // Lock an account during transfer
-    private BigDecimal lockAccount(
-            Connection connection, long accountId)
-            throws SQLException {
-
-        String sql = "SELECT balance FROM ACCOUNT " +
-                     "WHERE account_id = ? FOR UPDATE";
-
-        try (java.sql.PreparedStatement ps =
-                     connection.prepareStatement(sql)) {
-
-            ps.setLong(1, accountId);
-
-            try (java.sql.ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-                    return rs.getBigDecimal("balance");
-                }
-            }
-        }
-
-        return null;
     }
 }

@@ -16,7 +16,7 @@ class ConcurrentWithdrawalTest {
     @Test
     void shouldPreventNegativeBalance() throws Exception {
 
-        long accountId = 4; // Performance account
+        long accountId = 4; // Dedicated test account
 
         // Reset balance for this test
         try (Connection connection =
@@ -49,9 +49,10 @@ class ConcurrentWithdrawalTest {
             try {
                 return bankingService.withdraw(
                         accountId, new BigDecimal("5000"));
-            } catch (Exception e) {
-                return false;
-            }
+             
+            } catch (com.newgen.banking.exception.InsufficientBalanceException e) {
+    return false;
+}
         };
         try{
 
@@ -65,7 +66,7 @@ class ConcurrentWithdrawalTest {
 
         executor.shutdown();
 
-        assertNotEquals(success1, success2,
+        assertTrue(success1 ^ success2,
                 "Exactly one withdrawal should succeed");
 
         try (Connection connection =

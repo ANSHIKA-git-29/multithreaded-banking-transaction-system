@@ -1,6 +1,7 @@
 
 USE banking_system;
 
+-- 1. CUSTOMER TABLE
 CREATE TABLE CUSTOMER (
     customer_id BIGINT PRIMARY KEY AUTO_INCREMENT,
     customer_name VARCHAR(100) NOT NULL,
@@ -8,16 +9,22 @@ CREATE TABLE CUSTOMER (
     phone VARCHAR(15)
 );
 
+-- 2. ACCOUNT TABLE
 CREATE TABLE ACCOUNT (
     account_id BIGINT PRIMARY KEY AUTO_INCREMENT,
     customer_id BIGINT NOT NULL,
     account_number VARCHAR(30) UNIQUE NOT NULL,
     balance DECIMAL(19,2) NOT NULL DEFAULT 0.00,
     account_type VARCHAR(20),
-    FOREIGN KEY (customer_id) REFERENCES CUSTOMER(customer_id),
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+
+    FOREIGN KEY (customer_id)
+        REFERENCES CUSTOMER(customer_id),
+
     CHECK (balance >= 0)
 );
 
+-- 3. BANK_TRANSACTION TABLE
 CREATE TABLE BANK_TRANSACTION (
     transaction_id VARCHAR(100) PRIMARY KEY,
     from_account BIGINT,
@@ -26,9 +33,17 @@ CREATE TABLE BANK_TRANSACTION (
     amount DECIMAL(19,2) NOT NULL,
     status VARCHAR(20) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CHECK (amount > 0)
+
+    CHECK (amount > 0),
+
+    FOREIGN KEY (from_account)
+        REFERENCES ACCOUNT(account_id),
+
+    FOREIGN KEY (to_account)
+        REFERENCES ACCOUNT(account_id)
 );
 
+-- 4. TRANSACTION_AUDIT TABLE
 CREATE TABLE TRANSACTION_AUDIT (
     audit_id BIGINT PRIMARY KEY AUTO_INCREMENT,
     transaction_id VARCHAR(100) NOT NULL,
@@ -37,6 +52,7 @@ CREATE TABLE TRANSACTION_AUDIT (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 5. FAILED_TRANSACTION TABLE
 CREATE TABLE FAILED_TRANSACTION (
     failure_id BIGINT PRIMARY KEY AUTO_INCREMENT,
     transaction_id VARCHAR(100),

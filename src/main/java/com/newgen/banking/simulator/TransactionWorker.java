@@ -4,8 +4,13 @@ package com.newgen.banking.simulator;
 import com.newgen.banking.service.BankingService;
 import java.math.BigDecimal;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class TransactionWorker implements Runnable {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(TransactionWorker.class);
 
     private static final AtomicInteger successCount =
             new AtomicInteger(0);
@@ -30,13 +35,14 @@ public class TransactionWorker implements Runnable {
             successCount.incrementAndGet();
 
         } catch (Exception e) {
-    failureCount.incrementAndGet();
+            failureCount.incrementAndGet();
 
-    System.err.println(
-        "Transaction failed for account "
-        + accountId + ": " + e.getMessage()
-    );
-}
+            logger.error(
+                    "Transaction failed for accountId={}",
+                    accountId,
+                    e
+            );
+        }
     }
 
     public static int getSuccessCount() {

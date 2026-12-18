@@ -2,6 +2,7 @@
 package com.newgen.banking.dao;
 
 import com.newgen.banking.model.Account;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -28,7 +29,8 @@ public class AccountDAO {
                         rs.getLong("customer_id"),
                         rs.getString("account_number"),
                         rs.getBigDecimal("balance"),
-                        rs.getString("account_type")
+                        rs.getString("account_type"),
+                        rs.getString("status")
                     );
                 }
             }
@@ -37,12 +39,12 @@ public class AccountDAO {
         return null;
     }
 
-    // Deposit money
+    // Deposit money only into active accounts
     public boolean deposit(Connection connection, long accountId,
                            BigDecimal amount) throws SQLException {
 
         String sql = "UPDATE ACCOUNT SET balance = balance + ? " +
-                     "WHERE account_id = ?";
+                     "WHERE account_id = ? AND status = 'ACTIVE'";
 
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
 
@@ -53,12 +55,13 @@ public class AccountDAO {
         }
     }
 
-    // Withdraw money safely
+    // Withdraw money only from active accounts
     public boolean withdraw(Connection connection, long accountId,
                              BigDecimal amount) throws SQLException {
 
         String sql = "UPDATE ACCOUNT SET balance = balance - ? " +
-                     "WHERE account_id = ? AND balance >= ?";
+                     "WHERE account_id = ? " +
+                     "AND status = 'ACTIVE' AND balance >= ?";
 
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
 

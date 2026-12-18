@@ -10,16 +10,18 @@ public class Account {
     private String accountNumber;
     private BigDecimal balance;
     private String accountType;
+    private String status;
 
     public Account(long accountId, long customerId,
                    String accountNumber, BigDecimal balance,
-                   String accountType) {
+                   String accountType, String status) {
 
         this.accountId = accountId;
         this.customerId = customerId;
         this.accountNumber = accountNumber;
         this.balance = balance;
         this.accountType = accountType;
+        this.status = status;
     }
 
     public long getAccountId() {
@@ -40,6 +42,10 @@ public class Account {
 
     public String getAccountType() {
         return accountType;
+    }
+
+    public String getStatus() {
+        return status;
     }
 
     public void setBalance(BigDecimal balance) {

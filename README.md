@@ -209,6 +209,7 @@ The application uses global exception handling to return meaningful error respon
 |---|---|---|
 | 400 | `INSUFFICIENT_BALANCE` | Insufficient account balance |
 | 400 | `INVALID_TRANSACTION` | Invalid transaction details |
+| 400 | `ACCOUNT_INACTIVE` | Account is inactive |
 | 404 | `ACCOUNT_NOT_FOUND` | Account does not exist |
 | 409 | `DUPLICATE_TRANSACTION` | Transaction ID already exists |
 
